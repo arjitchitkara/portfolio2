@@ -118,7 +118,7 @@ body::before {
 @media (min-width: 1900px) {
   .ridge { right: -70px; }
 }
-.terminal-content > div:not(.work) { max-width: 90ch; }
+.career > section:not(.experience) { max-width: 90ch; }
 .identity-command { color: var(--mint); font-size: 14px; }
 .terminal-cursor { display: inline-block; margin-left: 6px; width: 8px; height: 14px; vertical-align: middle; background: var(--accent); }
 h1, h2 { font-weight: 700; }
@@ -215,9 +215,7 @@ nav:focus-visible button[aria-current] { outline: 1px dashed var(--mint); outlin
   .project-links { gap: 2px; font-size: 14px; }
   .project-links button { padding: 0 8px; gap: 5px; }
 }
-@media (min-width: 721px) and (max-width: 1000px), (max-width: 430px) {
-  .project-heading { min-height: 50px; }
-}
+
 @media (min-width: 721px) and (max-width: 810px), (max-width: 365px) {
   .project-heading h2 { font-size: 19px; }
   .project-links button svg { display: none; }
@@ -225,8 +223,6 @@ nav:focus-visible button[aria-current] { outline: 1px dashed var(--mint); outlin
 }
 .project-links :is(button,a) { min-height: 44px; }
 .preview .market { width: 129%; height: auto; max-width: none; left: 0; top: -11%; }
-.preview .deposit { object-position: center 55%; }
-.preview:has(.deposit) span { top: 12px; bottom: auto; }
 .preview span { box-shadow: 0 1px 5px #0005; }
 .slide-bar { justify-content: space-between; background: #1c2824; color: var(--mint); text-align: center; font-size: 14px; }
 dialog { max-height: 93dvh; overscroll-behavior: contain; }
@@ -337,4 +333,36 @@ dialog form { padding: 4px 12px 4px 20px; }
 }
 @media (min-width: 721px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .ridge canvas.active ~ .survey-coordinates { opacity: 1; }
+}
+.experience { padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+.work + .experience { margin: 32px 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.experience-title, .experience-title h2, .experience-title button { display: flex; align-items: center; gap: 10px; }
+.experience-title { justify-content: space-between; margin-bottom: 16px; min-height: 44px; }
+.experience-title h2 { font-size: 26px; }
+.experience-title svg, .experience-title button { color: var(--mint); }
+.experience-title button { min-height: 44px; font-weight: 600; font-size: 15px; }
+.experience-title button:hover { text-decoration: underline; }
+.experience-body { display: grid; grid-template-columns: 34% 1fr; align-items: center; }
+.experience-body h3 { font-weight: 650; font-size: 20px; }
+.experience-body span { display: block; margin-top: 7px; font: 14px var(--mono); color: var(--mint); }
+.experience-body dl { display: grid; grid-template-columns: 1fr 1fr 1.25fr; }
+.experience-body dl div { display: flex; flex-direction: column-reverse; justify-content: end; border-left: 1px solid var(--line); padding-left: 12%; }
+.experience-body dd { font-weight: 650; font-size: 44px; line-height: 1.2; color: var(--mint); }
+.experience-body dt { color: #d5e4de; font-size: 15px; margin-top: 6px; max-width: 22ch; }
+.more-work h2 { font-size: 21px; }
+.more-work article > p { margin-top: 0; }
+@media (max-width: 1050px) {
+  .experience-body { grid-template-columns: 1fr; gap: 20px; }
+  .experience-body dl div:first-child { padding-left: 0; border: none; }
+  .experience-body dd { font-size: 34px; }
+  .more-work h2 { font-size: 19px; }
+}
+@media (max-width: 600px) {
+  .experience-title h2 { font-size: 22px; }
+  .experience-body dl { grid-template-columns: 1fr; gap: 12px; }
+  .experience-body dl div { flex-direction: row-reverse; align-items: center; border: none; padding: 0; gap: 12px; }
+  .experience-body dd { min-width: 80px; font-size: 27px; }
+  .experience-body dt { margin: 0; }
+  .experience-body p { font-size: 15px; }
+  .work + .experience { margin: 22px 0; padding-block: 10px 20px; }
 }

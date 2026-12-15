@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { Terminal, Linkedin, Mail, ChevronRight, Code, Cpu, Database, Github, Briefcase, GraduationCap } from 'lucide-react';
+import { Terminal, Linkedin, Mail, ChevronRight, ArrowUpRight, Cpu, Database, Github, Briefcase, GraduationCap } from 'lucide-react';
 
 import Mountain from './Mountain';
 import Projects from './Projects';
 
 type View = 'about' | 'projects' | 'skills' | 'contact';
 const views: View[] = ['projects', 'about', 'skills', 'contact'];
-const icons = { about: Code, projects: Cpu, skills: Database, contact: Mail };
+const icons = { about: Briefcase, projects: Cpu, skills: Database, contact: Mail };
 const skillGroups = {
   'Cloud and infrastructure': ['Docker', 'Docker Compose', 'Nginx', 'GitHub Actions', 'Terraform', 'AWS', 'Azure', 'Cloudflare', 'Linux fundamentals'],
   'Monitoring and operations': ['Prometheus', 'Grafana', 'Loki', 'Alloy', 'HTTP health checks', 'Incident tracking'],
@@ -16,7 +16,7 @@ const skillGroups = {
 };
 const commands: Record<string, View> = {
   projects: 'projects', 'ls projects': 'projects', about: 'about', whoami: 'about',
-  'cat experience': 'about', skills: 'skills', contact: 'contact'
+  experience: 'about', 'cat experience': 'about', skills: 'skills', contact: 'contact'
 };
 const options = [...Object.keys(commands), 'help', 'clear'];
 const logos = new Set(['Docker', 'Terraform', 'Nginx', 'GitHub Actions', 'Azure', 'Prometheus', 'Grafana', 'Python', 'TypeScript', 'PostgreSQL', 'React', 'Linux fundamentals']);
@@ -37,10 +37,33 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
   return <a href={href} target={href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" className="external">{children}</a>;
 }
 
+function Experience({ onOpen }: { onOpen?: () => void }) {
+  return <section className="experience" aria-label="Featured experience">
+    <div className="experience-title">
+      <h2><Briefcase size={21} /> Experience</h2>
+      {onOpen && <button onClick={onOpen}>All roles <ArrowUpRight size={17} /></button>}
+    </div>
+    <div className="experience-body">
+      <div>
+        <h3>Elk Valley Resources</h3>
+        <p>Desktop Support Co-op &middot; Glencore Group</p>
+        <p>Fording River Coal Mine, BC</p>
+        <span>Sep 2025 – Apr 2026</span>
+      </div>
+      <dl>
+        <div><dt>Incidents resolved</dt><dd>250+</dd></div>
+        <div><dt>Devices I worked on</dt><dd>300+</dd></div>
+        <div><dt>Reduction in team ticket closure time</dt><dd>35%</dd></div>
+      </dl>
+    </div>
+  </section>;
+}
+
 function About() {
-  return <div className="space-y-8">
+  return <div className="career space-y-8">
+    <Experience />
     <section aria-labelledby="experience-title">
-      <h2 id="experience-title" className="text-xl font-semibold mint mb-4">Experience</h2>
+      <h2 id="experience-title" className="text-xl font-semibold mint mb-4">Work history</h2>
       <div className="timeline">
         <details><summary>
           <h3 className="font-semibold">Desktop Support Co-op</h3>
@@ -72,7 +95,7 @@ function About() {
       <p className="font-semibold">University of Calgary</p>
       <p className="text-zinc-300 mt-1">Bachelor of Science in Computer Science</p>
       <p className="text-zinc-400 text-sm mt-1">September 2022 - December 2026</p>
-      <p className="text-zinc-300 text-sm mt-3">Concentration in Distributed Systems and Network Security. Dean's List: 2022-2023, 2023-2024, 2024-2025.</p>
+      <p className="text-zinc-300 text-sm mt-3">Dean's List: 2022-2023, 2023-2024, 2024-2025.</p>
       <p className="text-zinc-400 text-sm mt-2">Computer Science Alumni Chapter Undergraduate Scholarship, UCCSSA Award, and International Entrance Award.</p>
     </section>
   </div>;
@@ -151,13 +174,13 @@ function App() {
           {views.map(item => {
             const Icon = icons[item];
             return <button key={item} aria-current={view === item ? 'page' : undefined} onClick={() => navigate(item)}>
-              <Icon size={16} />{item}
+              <Icon size={16} />{item === 'about' ? 'Experience' : item}
             </button>;
           })}
         </nav>
         <div className="terminal-content" key={view}>
           {view === 'about' && <About />}
-          {view === 'projects' && <Projects />}
+          {view === 'projects' && <Projects><Experience onOpen={() => navigate('about')} /></Projects>}
           {view === 'skills' && <Skills />}
           {view === 'contact' && <section aria-labelledby="contact-title"><h2 id="contact-title" className="text-xl font-semibold mint mb-4">Contact</h2><p className="text-zinc-300 leading-relaxed mb-6">Open to opportunities in cloud, DevOps, infrastructure, and technical operations.</p><div className="flex flex-col items-start gap-5 text-sm break-all"><Link href="mailto:arjitchitkarawork@gmail.com"><Mail size={18} /> arjitchitkarawork@gmail.com</Link><Link href="https://www.linkedin.com/in/arjitchitkara"><Linkedin size={18} /> linkedin.com/in/arjitchitkara</Link><Link href="https://github.com/arjitchitkara"><Github size={18} /> github.com/arjitchitkara</Link></div></section>}
         </div>

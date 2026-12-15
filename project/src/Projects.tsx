@@ -28,18 +28,16 @@ const projects: Project[] = [
     ]
   },
   {
-    name: 'Workflow Automation', cover: 'flow-card.jpg', summary: 'Webhooks trigger multi-step background jobs.',
+    name: 'Workflow Automation', summary: 'Webhooks trigger multi-step background jobs.',
     tools: 'Next.js / Node.js / Prisma / Kafka', repo: 'Zapier',
     slides: [
-      { title: 'Workflow editor', image: 'workflow.jpg', caption: 'Static preview of my project’s editor components using sample data: a webhook triggers an email action.' },
       { title: 'Event flow', diagram: 'workflow' }
     ]
   },
   {
-    name: 'Wallet', framing: 'deposit', summary: 'Peer-to-peer transfers and balance tracking.',
+    name: 'Wallet', summary: 'Peer-to-peer transfers and balance tracking.',
     tools: 'Next.js / TypeScript / Prisma / PostgreSQL / Turborepo', repo: 'wallet',
     slides: [
-      { title: 'Add money', image: 'wallet.png', caption: 'The demo starts a deposit from a selected bank. A simulated bank callback updates the wallet balance.' },
       { title: 'Peer transfer', diagram: 'wallet' }
     ]
   }
@@ -67,16 +65,16 @@ function Gallery({ project }: { project: Project }) {
         {repo && <a href={'https://github.com/arjitchitkara/' + repo} target="_blank" rel="noopener noreferrer" title="View source on GitHub" aria-label={name + ' source on GitHub'}><Github size={19} /></a>}
       </div>
     </div>
-    <button className="preview" aria-label={slides[0].video ? 'Play Exchange demo' : 'Explore ' + name}
+    {slides[0].image && <button className="preview" aria-label={slides[0].video ? 'Play Exchange demo' : 'Explore ' + name}
       onClick={() => show(0)}>
       <img className={project.framing} src={'/media/' + (project.cover ?? slides[0].image)} alt="" loading={repo && repo !== 'Exchange' ? 'lazy' : 'eager'} />
       <span>{slides[0].video ? <><Play size={14} fill="currentColor" /> Play 0:50</> : <><Images size={16} /> Gallery</>}</span>
-    </button>
+    </button>}
     <p>{project.summary}</p>
 
     <dialog ref={dialog} aria-label={name} onClose={() => setIndex(null)}
       onKeyDown={e => {
-        if (index === null || e.target instanceof HTMLVideoElement) return;
+        if (slides.length === 1 || index === null || e.target instanceof HTMLVideoElement) return;
         if (e.key === 'ArrowLeft') show(index - 1);
         if (e.key === 'ArrowRight') show(index + 1);
       }}>
@@ -84,11 +82,11 @@ function Gallery({ project }: { project: Project }) {
         <button title="Close" aria-label="Close"><X size={22} /></button>
       </form>
       {slide && index !== null && <>
-        <div className="slide-bar">
+        {slides.length > 1 && <div className="slide-bar">
           <button onClick={() => show(index - 1)} title="Previous view" aria-label="Previous view"><ChevronLeft /></button>
           <span aria-live="polite">{index + 1} / {slides.length} &nbsp; {slide.title}</span>
           <button onClick={() => show(index + 1)} title="Next view" aria-label="Next view"><ChevronRight /></button>
-        </div>
+        </div>}
         <div className="slide" key={index}>
           {slide.diagram ? <Architecture id={slide.diagram} /> : slide.video ?
             <video controls playsInline autoPlay aria-label="Exchange walkthrough" src={video} poster="/media/exchange.jpg" onError={() => setFailed(true)} /> :
@@ -104,8 +102,14 @@ function Gallery({ project }: { project: Project }) {
   </article>;
 }
 
-export default function Projects() {
-  return <section aria-label="Projects" className="work">
-    {projects.map(project => <Gallery key={project.name} project={project} />)}
-  </section>;
+export default function Projects({ children }: { children: React.ReactNode }) {
+  return <>
+    <section aria-label="Featured projects" className="work">
+      {projects.filter(p => p.slides[0].image).map(project => <Gallery key={project.name} project={project} />)}
+    </section>
+    {children}
+    <section aria-label="More projects" className="work more-work">
+      {projects.filter(p => !p.slides[0].image).map(project => <Gallery key={project.name} project={project} />)}
+    </section>
+  </>;
 }
