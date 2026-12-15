@@ -1,0 +1,13 @@
+concrete.jpg
+Source: ambientCG, Concrete 011 (1K color map)
+https://ambientcg.com/view?id=Concrete011
+License: CC0 1.0 Universal
+https://docs.ambientcg.com/license/
+
+Technology marks: Devicon v2.17.0, https://github.com/devicons/devicon/tree/v2.17.0
+Logos belong to their respective owners. See DEVICON-LICENSE.txt.
+
+Wallet deposit form: https://github.com/arjitchitkara/wallet/blob/main/packages/PNG/TRANSFER.png
+Workflow sample rendered from https://github.com/arjitchitkara/Zapier/tree/main/frontend
+OpsWatch dashboard, incident, metrics and Failure Lab logs: local Docker instance.
+Exchange still from the project recording.
