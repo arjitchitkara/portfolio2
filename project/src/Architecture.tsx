@@ -43,7 +43,7 @@ const diagrams: Record<string, Layer[]> = {
 };
 
 function MapLayer({ layer }: { layer: Layer }) {
-  const [selected, select] = useState(layer.columns[0][0][0]);
+  const [{ selected, pulse }, select] = useState({ selected: layer.columns[0][0][0], pulse: 0 });
   const graph = useRef<HTMLDivElement>(null);
   const [paths, setPaths] = useState<{ from: string; to: string; d: string }[]>([]);
   const nodes = layer.columns.flat();
@@ -82,13 +82,19 @@ function MapLayer({ layer }: { layer: Layer }) {
             <path d="M0,0 L6,4 L0,8 Z" fill="context-stroke" />
           </marker>
         </defs>
-        {paths.map(({ from, to, d }) => <path key={from} d={d} fill="none" strokeWidth="1.6"
-          stroke={from === selected || to === selected ? 'var(--mint)' : '#58746b'} markerEnd="url(#flow-arrow)" />)}
+        {paths.map(({ from, to, d }) => {
+          const active = from === selected || to === selected;
+          return <g key={from + to} fill="none">
+            <path d={d} strokeWidth="1.6" stroke={active ? 'var(--mint)' : '#58746b'} markerEnd="url(#flow-arrow)" />
+            {active && pulse > 0 && <path key={pulse} d={d} className="flow-pulse" opacity="0"
+              pathLength="1" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray="0 2" />}
+          </g>;
+        })}
       </svg>
       {layer.columns.map(column => <div className="node-column" key={column[0][0]}>
         {column.map(([label, Icon, , outputs]) => <button key={label} value={label} aria-pressed={label === selected}
           className={current[3]?.includes(label) || outputs?.includes(selected) ? 'connected' : ''}
-          onClick={() => select(label)}>
+          onClick={() => select({ selected: label, pulse: pulse + 1 })}>
           <Icon size={21} aria-hidden="true" />{label}
           {outputs && <span className="sr-only">Feeds {outputs.join(', ')}</span>}
         </button>)}
