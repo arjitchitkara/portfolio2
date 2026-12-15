@@ -4,11 +4,11 @@ import { Network, ChevronLeft, ChevronRight, Github, Images, Play, X, ZoomIn } f
 import Architecture from './Architecture';
 
 type Slide = { title: string; caption?: string; image?: string; video?: boolean; diagram?: string };
-type Project = { name: string; summary: string; tools: string; repo?: string; slides: Slide[] };
+type Project = { name: string; cover?: string; framing?: string; summary: string; tools: string; repo?: string; slides: Slide[] };
 
 const projects: Project[] = [
   {
-    name: 'OpsWatch', summary: 'Uptime checks and automatic incident tracking.',
+    name: 'OpsWatch', cover: 'ops-card.jpg', summary: 'Uptime checks and automatic incident tracking.',
     tools: 'FastAPI / PostgreSQL / Docker Compose / Nginx',
     slides: [
       { title: 'Overview', image: 'ops-live.jpg', caption: 'A local Docker deployment. The dashboard separates individual failed checks from incidents that need attention.' },
@@ -19,7 +19,7 @@ const projects: Project[] = [
     ]
   },
   {
-    name: 'Crypto Exchange', summary: 'Live market charts and order book updates.',
+    name: 'Crypto Exchange', framing: 'market', summary: 'Live market charts and order book updates.',
     tools: 'Next.js / TypeScript / WebSockets / Express', repo: 'Exchange',
     slides: [
       { title: 'Recording', video: true, image: 'exchange.jpg', caption: 'A 50-second walkthrough of the trading interface, price chart and order book.' },
@@ -28,7 +28,7 @@ const projects: Project[] = [
     ]
   },
   {
-    name: 'Workflow Automation', summary: 'Webhooks trigger multi-step background jobs.',
+    name: 'Workflow Automation', cover: 'flow-card.jpg', summary: 'Webhooks trigger multi-step background jobs.',
     tools: 'Next.js / Node.js / Prisma / Kafka', repo: 'Zapier',
     slides: [
       { title: 'Workflow editor', image: 'workflow.jpg', caption: 'Static preview of my project’s editor components using sample data: a webhook triggers an email action.' },
@@ -36,7 +36,7 @@ const projects: Project[] = [
     ]
   },
   {
-    name: 'Wallet', summary: 'Peer-to-peer transfers and balance tracking.',
+    name: 'Wallet', framing: 'deposit', summary: 'Peer-to-peer transfers and balance tracking.',
     tools: 'Next.js / TypeScript / Prisma / PostgreSQL / Turborepo', repo: 'wallet',
     slides: [
       { title: 'Add money', image: 'wallet.png', caption: 'The demo starts a deposit from a selected bank. A simulated bank callback updates the wallet balance.' },
@@ -69,7 +69,7 @@ function Gallery({ project }: { project: Project }) {
     </div>
     <button className="preview" aria-label={slides[0].video ? 'Play Exchange demo' : 'Explore ' + name}
       onClick={() => show(0)}>
-      <img src={'/media/' + slides[0].image} alt="" loading={repo && repo !== 'Exchange' ? 'lazy' : 'eager'} />
+      <img className={project.framing} src={'/media/' + (project.cover ?? slides[0].image)} alt="" loading={repo && repo !== 'Exchange' ? 'lazy' : 'eager'} />
       <span>{slides[0].video ? <><Play size={14} fill="currentColor" /> Play 0:50</> : <><Images size={16} /> Gallery</>}</span>
     </button>
     <p>{project.summary}</p>
