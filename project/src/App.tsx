@@ -126,7 +126,7 @@ function App() {
     setInput(history.current[position.current] ?? draft.current);
   }
 
-  return <div className="portfolio-shell min-h-screen font-mono">
+  return <div className="portfolio-shell min-h-screen font-sans">
     <div className="portfolio-layout">
       <header className="identity">
         <div className="identity-meta"><span><Terminal size={19} /> arjit@portfolio:~</span><span>Calgary, AB</span></div>

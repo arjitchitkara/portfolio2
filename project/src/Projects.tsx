@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Images, Play, X, ZoomIn } from 'lucide-react';
+import { Network, ChevronLeft, ChevronRight, Github, Images, Play, X, ZoomIn } from 'lucide-react';
 
 import Architecture from './Architecture';
 
@@ -60,17 +60,19 @@ function Gallery({ project }: { project: Project }) {
   }
 
   return <article>
+    <div className="project-heading">
+      <h2>{name}</h2>
+      <div className="project-links">
+        <button onClick={() => show(slides.length - 1)} aria-label={name + ' architecture'} aria-haspopup="dialog"><Network size={17} /> Architecture</button>
+        {repo && <a href={'https://github.com/arjitchitkara/' + repo} target="_blank" rel="noopener noreferrer" title="View source on GitHub" aria-label={name + ' source on GitHub'}><Github size={19} /></a>}
+      </div>
+    </div>
     <button className="preview" aria-label={slides[0].video ? 'Play Exchange demo' : 'Explore ' + name}
       onClick={() => show(0)}>
       <img src={'/media/' + slides[0].image} alt="" loading={repo && repo !== 'Exchange' ? 'lazy' : 'eager'} />
-      <span>{slides[0].video ? <><Play size={14} fill="currentColor" /> Play 0:50</> : <><Images size={16} /> {slides.length} views</>}</span>
+      <span>{slides[0].video ? <><Play size={14} fill="currentColor" /> Play 0:50</> : <><Images size={16} /> Gallery</>}</span>
     </button>
-    <h2>{name}</h2>
     <p>{project.summary}</p>
-    <div className="project-links">
-      <button onClick={() => show(slides.length - 1)} aria-label={name + ' architecture'}>Architecture <ArrowUpRight size={15} /></button>
-      {repo && <a href={'https://github.com/arjitchitkara/' + repo} target="_blank" rel="noopener noreferrer" aria-label={name + ' source on GitHub'}><Github size={15} /> Source</a>}
-    </div>
 
     <dialog ref={dialog} aria-label={name} onClose={() => setIndex(null)}
       onKeyDown={e => {

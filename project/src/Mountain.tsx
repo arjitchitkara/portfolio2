@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 const source = '/media/ridge.svg';
-const radius = 88;
+const radius = 120;
+const scale = 2;
 
 // The artwork is a 660 x 324 plot of straight contour segments.
 function readContours(svg: string) {
@@ -23,28 +24,45 @@ function draw(ctx: CanvasRenderingContext2D, contours: ReturnType<typeof readCon
   ctx.strokeStyle = '#90efca';
   ctx.lineWidth = 1.25;
   ctx.fillStyle = '#e2fff5';
+  // Use the closest contour at the pointer's X position as the survey trace.
+  const column = Math.max(0, Math.min(contours[0].points.length - 1, Math.round(x / 3)));
+  const nearest = contours.reduce((best, line) =>
+    Math.abs(line.points[column][1] - y) < Math.abs(best.points[column][1] - y) ? line : best);
   for (const [row, line] of contours.entries()) {
     ctx.globalAlpha = line.opacity;
+    const trace = line === nearest ? new Path2D() : null;
     ctx.beginPath();
     for (const [px, py] of line.points) {
       const distance = (px - x) ** 2 + (py - y) ** 2;
       const influence = Math.max(0, 1 - distance / radius ** 2) ** 2 * strength;
       const height = py - 6 * influence;
       ctx.lineTo(px, height);
-      if (influence && row % 5 === 0 && px % 24 === 0) {
+      trace?.lineTo(px, height);
+      if (influence && row % 4 === 0 && px % 24 === 0) {
         ctx.globalAlpha = influence;
         ctx.fillRect(px - 1.8, height - 1.8, 3.6, 3.6);
         ctx.globalAlpha = line.opacity;
       }
     }
     ctx.stroke();
+    if (trace) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius * .8, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = '#e2fff5';
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = strength;
+      ctx.stroke(trace);
+      ctx.restore();
+    }
   }
 
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, 2 * Math.PI);
   ctx.clip();
-  ctx.globalAlpha = .16 * strength;
+  ctx.globalAlpha = .23 * strength;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let i = 0; i < 660; i += 24) {
@@ -53,6 +71,10 @@ function draw(ctx: CanvasRenderingContext2D, contours: ReturnType<typeof readCon
     ctx.moveTo(0, i);
     ctx.lineTo(660, i);
   }
+  ctx.stroke();
+  ctx.globalAlpha = .45 * strength;
+  ctx.beginPath();
+  ctx.arc(x, y, radius - 1, 0, Math.PI * 2);
   ctx.stroke();
   ctx.globalAlpha = strength;
   ctx.strokeStyle = '#edfff6';
@@ -71,12 +93,13 @@ function draw(ctx: CanvasRenderingContext2D, contours: ReturnType<typeof readCon
 }
 
 export default function Mountain() {
+  const coordinates = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current!;
     const ctx = el.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const enabled = matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     let contours: ReturnType<typeof readContours> = [];
     let x = 0, y = 0, strength = 0, frame = 0, target = 0;
@@ -87,7 +110,11 @@ export default function Mountain() {
       strength += (target - strength) * .23;
       if (Math.abs(strength - target) < .02) strength = target;
       el.classList.toggle('active', strength > 0);
-      if (strength) draw(ctx!, contours, x, y, strength);
+      if (strength) {
+        draw(ctx!, contours, x, y, strength);
+        coordinates.current!.textContent = 'X ' + String(Math.round(x)).padStart(3, '0') +
+          '  Y ' + String(Math.round(324 - y)).padStart(3, '0');
+      }
       if (strength !== target) frame = requestAnimationFrame(paint);
     }
     function update(value: number) {
@@ -130,7 +157,8 @@ export default function Mountain() {
   }, []);
 
   return <div className="ridge" aria-hidden="true">
-    <canvas ref={canvas} width="1320" height="648" />
+    <canvas ref={canvas} width={660 * scale} height={324 * scale} />
     <img src={source} alt="" />
+    <span className="survey-coordinates" ref={coordinates} />
   </div>;
 }
