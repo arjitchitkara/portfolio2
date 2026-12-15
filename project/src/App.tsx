@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Terminal, Linkedin, Mail, ChevronRight, Code, Cpu, Database, Github, Briefcase, GraduationCap } from 'lucide-react';
 
+import Mountain from './Mountain';
 import Projects from './Projects';
 
 type View = 'about' | 'projects' | 'skills' | 'contact';
@@ -130,7 +131,7 @@ function App() {
       <header className="identity">
         <div className="identity-meta"><span><Terminal size={19} /> arjit@portfolio:~</span><span>Calgary, AB</span></div>
         <div className="hero">
-        <img className="ridge" src="/media/ridge.svg" alt="" />
+        <Mountain />
         <p className="identity-command">$ whoami<span className="terminal-cursor" aria-hidden="true" /></p>
         <h1 className="identity-name">Arjit Chitkara<span>.</span></h1>
         <div className="identity-bottom"><p>Cloud / DevOps / Infrastructure</p>

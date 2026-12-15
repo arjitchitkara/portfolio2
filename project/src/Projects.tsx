@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Github, Images, Play, X, ZoomIn } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Images, Play, X, ZoomIn } from 'lucide-react';
 
-type Slide = { title: string; caption: string; image?: string; video?: boolean; steps?: string[] };
+import Architecture from './Architecture';
+
+type Slide = { title: string; caption?: string; image?: string; video?: boolean; diagram?: string };
 type Project = { name: string; summary: string; tools: string; repo?: string; slides: Slide[] };
 
 const projects: Project[] = [
@@ -13,7 +15,7 @@ const projects: Project[] = [
       { title: 'Incident timeline', image: 'incident.jpg', caption: 'The failure reason stays alongside the response timeline. The default policy opens an incident after three consecutive failures and resolves it after two successful checks.' },
       { title: 'Metrics', image: 'metrics.jpg', caption: 'Prometheus collects API and worker metrics. Grafana shows how monitor health changes over time.' },
       { title: 'Service logs', image: 'health-logs.jpg', caption: 'Alloy forwards container logs to Loki. Filtering by service here isolates health requests to the Failure Lab.' },
-      { title: 'Architecture', steps: ['Nginx|Dashboard requests', 'FastAPI|Operator actions', 'PgBouncer|Shared connections', 'PostgreSQL|Checks and incidents'], caption: 'A separate worker runs scheduled HTTP checks and writes results through the same connection pool. Slow targets do not hold up dashboard requests.' }
+      { title: 'Architecture', diagram: 'ops' }
     ]
   },
   {
@@ -22,7 +24,7 @@ const projects: Project[] = [
     slides: [
       { title: 'Recording', video: true, image: 'exchange.jpg', caption: 'A 50-second walkthrough of the trading interface, price chart and order book.' },
       { title: 'Trading interface', image: 'exchange.jpg', caption: 'The chart sits beside the current bids and asks so price history and available orders can be compared at a glance.' },
-      { title: 'Market data', steps: ['HTTP|Initial order book', 'WebSocket|Depth updates', 'React state|Match price levels', 'Order book|Render bids and asks'], caption: 'The interface loads a snapshot and subscribes to market updates. Incoming changes update individual price levels instead of repeatedly downloading the full book.' }
+      { title: 'Market data', diagram: 'exchange' }
     ]
   },
   {
@@ -30,7 +32,7 @@ const projects: Project[] = [
     tools: 'Next.js / Node.js / Prisma / Kafka', repo: 'Zapier',
     slides: [
       { title: 'Workflow editor', image: 'workflow.jpg', caption: 'Static preview of my project’s editor components using sample data: a webhook triggers an email action.' },
-      { title: 'Event flow', steps: ['Webhook|Receive event', 'Database|Run + outbox entry', 'Processor|Publish to Kafka', 'Worker|Execute next action'], caption: 'The webhook stores the run and its pending event in one transaction. A separate processor publishes the event, so the request does not wait for the worker to send an email.' }
+      { title: 'Event flow', diagram: 'workflow' }
     ]
   },
   {
@@ -38,7 +40,7 @@ const projects: Project[] = [
     tools: 'Next.js / TypeScript / Prisma / PostgreSQL / Turborepo', repo: 'wallet',
     slides: [
       { title: 'Add money', image: 'wallet.png', caption: 'The demo starts a deposit from a selected bank. A simulated bank callback updates the wallet balance.' },
-      { title: 'Peer transfer', steps: ['Server action|Find recipient', 'Row lock|Check sender funds', 'Balance updates|Debit and credit', 'Transfer record|Commit transaction'], caption: 'A PostgreSQL row lock makes concurrent transfers from the same sender wait their turn. Both balance changes and the transfer record share one Prisma transaction.' }
+      { title: 'Peer transfer', diagram: 'wallet' }
     ]
   }
 ];
@@ -86,11 +88,7 @@ function Gallery({ project }: { project: Project }) {
           <button onClick={() => show(index + 1)} title="Next view" aria-label="Next view"><ChevronRight /></button>
         </div>
         <div className="slide" key={index}>
-          {slide.steps ? <ol className="flow">{slide.steps.map((step, i) => {
-            const [title, detail] = step.split('|');
-            return <li key={title}><span>0{i + 1}</span><strong>{title}</strong>{detail}
-              {i < slide.steps!.length - 1 && <ArrowRight aria-hidden="true" />}</li>;
-          })}</ol> : slide.video ?
+          {slide.diagram ? <Architecture id={slide.diagram} /> : slide.video ?
             <video controls playsInline autoPlay aria-label="Exchange walkthrough" src={video} poster="/media/exchange.jpg" onError={() => setFailed(true)} /> :
             <a href={'/media/' + slide.image} target="_blank" rel="noopener noreferrer" title="Open full-size image" aria-label={'Open full-size ' + slide.title}>
               <img src={'/media/' + slide.image} alt={name + ': ' + slide.title} onError={() => setFailed(true)} />
@@ -98,7 +96,7 @@ function Gallery({ project }: { project: Project }) {
             </a>}
           {failed && <p role="alert">{slide.video ? <a href={video}>Open video file</a> : 'Image unavailable.'}</p>}
         </div>
-        <div className="slide-text"><p>{slide.caption}</p><p className="stack">{project.tools}</p></div>
+        <div className="slide-text">{slide.caption && <p>{slide.caption}</p>}<p className="stack">{project.tools}</p></div>
       </>}
     </dialog>
   </article>;
