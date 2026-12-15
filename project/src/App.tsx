@@ -1,814 +1,173 @@
-import React, { useState, useEffect, useRef, memo } from 'react';
-import {
-  Terminal,
-  Linkedin,
-  Mail,
-  ExternalLink,
-  Command,
-  ChevronRight,
-  Code,
-  Cpu,
-  Database,
-  MonitorDot,
-  GraduationCap,
-  Github,
-} from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Terminal, Linkedin, Mail, ExternalLink, ChevronRight, Code, Cpu, Database, Github, Play, X } from 'lucide-react';
 
-type Command = {
-  command: string;
-  output: React.ReactNode;
-  timestamp: string;
+type View = 'about' | 'projects' | 'skills' | 'contact';
+const views: View[] = ['about', 'projects', 'skills', 'contact'];
+const icons = { about: Code, projects: Cpu, skills: Database, contact: Mail };
+const skillGroups = {
+  'Cloud and infrastructure': ['Docker', 'Docker Compose', 'Nginx', 'GitHub Actions', 'Terraform', 'AWS', 'Azure', 'Cloudflare', 'Linux fundamentals'],
+  'Monitoring and operations': ['Prometheus', 'Grafana', 'Loki', 'Alloy', 'HTTP health checks', 'Incident tracking'],
+  'Enterprise systems': ['Windows', 'Active Directory', 'SCCM', 'Endpoint troubleshooting', 'Access management'],
+  'Languages': ['Python', 'Java', 'JavaScript', 'TypeScript', 'C', 'C++', 'SQL'],
+  'Frameworks and data': ['FastAPI', 'React', 'Next.js', 'Node.js', 'Express', 'PostgreSQL', 'MySQL', 'MongoDB'],
 };
-
-// First, let's define our ASCII art lines
-const asciiArtLines = [
-  "⠀⠀⡶⠛⠲⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⡶⠚⢲⡀⠀⠀",
-  "⣰⠛⠃⠀⢠⣏⠀⠀⠀⠀⣀⣠⣤⣤⣤⣤⣤⣤⣤⣀⡀⠀⠀⣸⡇⠀⠈⠙⣧⠀",
-  "⠸⣦⣤⣄⠀⠙⢷⣤⣶⠟⠛⢉⣁⣠⣤⣤⣤⣀⣉⠙⠻⢷⣤⡾⠋⢀⣠⣤⣴⠟",
-  "⠀⠀⠀⠈⠳⣤⡾⠋⣀⣴⣿⣿⠿⠿⠟⠛⠿⠿⣿⣿⣶⣄⠙⢿⣦⠟⠁⠀⠀⠀",
-  "⠀⠀⠀⢀⣾⠟⢀⣼⣿⠟⠋⠀⠀⠀⠀⠀⠀⠀⠀⠉⠻⣿⣷⡄⠹⣷⡀⠀⠀⠀",
-  "⠀⠀⠀⣾⡏⢠⣿⣿⡯⠤⠤⠤⠒⠒⠒⠒⠒⠒⠒⠤⠤⠽⣿⣿⡆⠹⣷⡀⠀⠀",
-  "⠀⠀⢸⣟⣠⡿⠿⠟⠒⣒⣒⣈⣉⣉⣉⣉⣉⣉⣉⣉⣁⣒⣒⡛⠻⠿⢤⣹⣇⠀⠀",
-  "⠀⠀⣾⡭⢤⣤⣠⡞⠉⠉⢀⣀⣀⠀⠀⠀⠀⢀⣀⣀⠀⠈⢹⣦⣤⡤⠴⣿⠀⠀",
-  "⠀⠀⣿⡇⢸⣿⣿⣇⠀⣼⣿⣿⣿⣷⠀⠀⣼⣿⣿⣿⣷⠀⢸⣿⣿⡇⠀⣿⠀⠀",
-  "⠀⠀⢻⡇⠸⣿⣿⣿⡄⢿⣿⣿⣿⡿⠀⠀⢿⣿⣿⣿⡿⢀⣿⣿⣿⡇⢸⣿⠀⠀",
-  "⠀⠀⠸⣿⡀⢿⣿⣿⣿⣆⠉⠛⠋⠁⢴⣶⠀⠉⠛⠉⣠⣿⣿⣿⡿⠀⣾⠇⠀⠀",
-  "⠀⠀⠀⢻⣷⡈⢻⣿⣿⣿⣿⣶⣤⣀⣈⣁⣀⡤⣴⣿⣿⣿⣿⡿⠁⣼⠟⠀⠀⠀",
-  "⠀⠀⠀⢀⣽⣷⣄⠙⢿⣿⣿⡟⢲⠧⡦⠼⠤⢷⢺⣿⣿⡿⠋⣠⣾⢿⣄⠀⠀⠀",
-  "⢰⠟⠛⠟⠁⣨⡿⢷⣤⣈⠙⢿⡙⠒⠓⠒⠓⠚⣹⠛⢉⣠⣾⠿⣧⡀⠙⠋⠙⣆",
-  "⠹⣄⡀⠀⠐⡏⠀⠀⠉⠛⠿⣶⣿⣦⣤⣤⣤⣶⣷⡾⠟⠋⠀⠀⢸⡇⠀⢠⣤⠟",
-  "⠀⠀⠳⢤⠼⠃⠀⠀⠀⠀⠀⠀⠈⠉⠉⠉⠉⠁⠀⠀⠀⠀⠀⠀⠘⠷⢤⠾⠁⠀"
+const projects = [
+  {
+    name: 'OpsWatch', status: 'Local MVP',
+    description: 'A local-first uptime monitoring and incident-management application. Scheduled HTTP checks record service health, open incidents after repeated failures, and resolve them after recovery.',
+    details: 'FastAPI dashboard, PostgreSQL history, PgBouncer connection pooling, and a background monitoring worker. Prometheus and Grafana provide metrics; Alloy and Loki collect container logs.',
+    stack: ['FastAPI', 'PostgreSQL', 'Docker Compose', 'Nginx', 'Prometheus', 'Grafana'],
+  },
+  {
+    name: 'Cryptocurrency Exchange Platform', status: 'Demo',
+    description: 'A cryptocurrency exchange demo with live order book updates and market data visualization. WebSockets deliver updates with less repeated API polling.',
+    details: 'A React and TypeScript trading interface backed by Node.js and Express. The project focuses on real-time client-server data flow.',
+    stack: ['React', 'TypeScript', 'Node.js', 'Express', 'WebSockets'],
+    live: 'https://exchange-ten-flame.vercel.app/', source: 'https://github.com/arjitchitkara/Exchange', video: true,
+  },
+  {
+    name: 'Workflow Automation Platform', status: 'Project',
+    description: 'An event-driven workflow engine that uses microservices and webhooks to coordinate multi-step application workflows.',
+    details: 'Backend services trigger workflows, coordinate application steps, and track execution so progress can be reviewed.',
+    stack: ['Next.js', 'TypeScript', 'Node.js', 'Redis', 'Kafka'], source: 'https://github.com/arjitchitkara/Zapier',
+  },
+  {
+    name: 'Wallet Platform', status: 'Project',
+    description: 'A financial application project with peer-to-peer transaction flows and balance tracking.',
+    details: 'Built with a TypeScript application stack, PostgreSQL, and Prisma, with Turborepo for the development workspace.',
+    stack: ['TypeScript', 'Next.js', 'PostgreSQL', 'Prisma', 'Turborepo'], source: 'https://github.com/arjitchitkara/wallet',
+  },
 ];
 
-// Add type definition
-type CommandOutputProps = {
-  entry: Command;
-  currentPath: string;
-};
+function Link({ href, children }: { href: string; children: React.ReactNode }) {
+  return <a href={href} target={href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" className="inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-200 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">{children}</a>;
+}
 
-// Memoize the command output component
-const CommandOutput = memo(({ entry, currentPath }: CommandOutputProps) => (
-  <div className="space-y-3" data-command={entry.command}>
-    <div className="flex items-center text-sm command-prompt">
-      <span className="text-gray-500">[{entry.timestamp}]</span>
-      <span className="text-emerald-400 ml-2">@portfolio</span>
-      {/* <span className="text-gray-500">:</span>image.png */}
-      <span className="text-blue-400">{currentPath}</span>
-      <ChevronRight className="h-4 w-4 text-emerald-400 mx-1" />
-      <span className="text-gray-300">{entry.command}</span>
-    </div>
-    <div className="ml-4">{entry.output}</div>
-  </div>
-));
+function ExchangeVideo() {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const source = `${import.meta.env.BASE_URL}media/exchange-demo.mp4`;
+  return <div>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-200 py-2">
+      {open ? <X size={16} /> : <Play size={16} />} {open ? 'Close video' : 'Watch demo'}
+    </button>
+    {open && <div className="mt-3">
+      <video controls playsInline preload="metadata" aria-label="Cryptocurrency exchange project demonstration" className="w-full aspect-video rounded-md bg-black" onError={() => setFailed(true)}>
+        <source src={source} type="video/mp4" />
+        Your browser does not support embedded video.
+      </video>
+      {failed && <p role="alert" className="mt-2 text-sm text-red-300">The video could not be played here. <Link href={source}>Open the video file</Link></p>}
+    </div>}
+  </div>;
+}
+
+function About() {
+  return <div className="space-y-8">
+    <section aria-labelledby="profile-title">
+      <h2 id="profile-title" className="text-xl font-semibold text-emerald-400 mb-3">About</h2>
+      <p className="text-gray-300 leading-relaxed">I work on software and the systems that keep it running. My experience spans enterprise IT support, backend development, and monitoring. I am based in Calgary and focused on cloud, DevOps, infrastructure, and technical operations roles.</p>
+    </section>
+    <section aria-labelledby="experience-title">
+      <h2 id="experience-title" className="text-xl font-semibold text-emerald-400 mb-4">Experience</h2>
+      <div className="space-y-6">
+        <article>
+          <h3 className="font-semibold">Desktop Support Co-op</h3>
+          <p className="text-emerald-300 text-sm mt-1">Elk Valley Resources (Glencore Group)</p>
+          <p className="text-gray-400 text-sm mt-1">September 2025 - April 2026 | Fording River Coal Mine, Elkford, BC</p>
+          <ul className="list-disc pl-5 mt-3 space-y-2 text-gray-300 text-sm leading-relaxed">
+            <li>Resolved 250+ incidents per quarter involving Windows endpoints, Active Directory, SCCM, network access, and enterprise applications.</li>
+            <li>Worked hands-on with 300+ devices as part of a team supporting 800+ endpoints for engineering, geology, and operations staff.</li>
+            <li>Contributed to a measured 35% reduction in the team's average ticket closure time.</li>
+            <li>Coordinated device migrations and security baseline rollouts at Fording River, the first site to complete the enterprise migration under Glencore security policies.</li>
+          </ul>
+        </article>
+        <article>
+          <h3 className="font-semibold">ML and Software Engineering Intern</h3>
+          <p className="text-emerald-300 text-sm mt-1">Sphere Global</p>
+          <p className="text-gray-400 text-sm mt-1">April 2025 - August 2025 | Remote</p>
+          <p className="text-gray-300 text-sm leading-relaxed mt-3">Developed multi-camera image pipelines capturing 20+ images per vehicle inspection, trained and deployed damage-detection models, and integrated inference services into the inspection backend.</p>
+        </article>
+        <article>
+          <h3 className="font-semibold">Web Developer Intern</h3>
+          <p className="text-emerald-300 text-sm mt-1">Indian Institute of Technology</p>
+          <p className="text-gray-400 text-sm mt-1">April 2024 - July 2024</p>
+          <p className="text-gray-300 text-sm leading-relaxed mt-3">Developed a React weather dashboard for environmental sensor data, with API integration, responsive components, and data caching using TanStack Query.</p>
+        </article>
+      </div>
+    </section>
+    <section aria-labelledby="education-title">
+      <h2 id="education-title" className="text-xl font-semibold text-emerald-400 mb-3">Education</h2>
+      <p className="font-semibold">University of Calgary</p>
+      <p className="text-gray-300 mt-1">Bachelor of Science in Computer Science</p>
+      <p className="text-gray-400 text-sm mt-1">September 2022 - December 2026</p>
+      <p className="text-gray-300 text-sm mt-3">Concentration in Distributed Systems and Network Security. Dean's List: 2022-2023, 2023-2024, 2024-2025.</p>
+      <p className="text-gray-400 text-sm mt-2">Computer Science Alumni Chapter Undergraduate Scholarship, UCCSSA Award, and International Entrance Award.</p>
+    </section>
+  </div>;
+}
 
 function App() {
+  const [view, setView] = useState<View>('about');
   const [input, setInput] = useState('');
-  const [history, setHistory] = useState<Command[]>([]);
-  const [currentPath] = useState('~');
+  const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const [visibleChars, setVisibleChars] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const initialRenderRef = useRef(false);
 
-  const getTimestamp = () => {
-    return new Date().toLocaleTimeString('en-US', { 
-      hour12: false,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
-  };
+  function navigate(next: View) {
+    setView(next);
+    setError('');
+  }
+  function runCommand(event: React.FormEvent) {
+    event.preventDefault();
+    const command = input.trim().toLowerCase();
+    if (views.includes(command as View)) navigate(command as View);
+    else if (command === 'clear') { setError(''); inputRef.current?.focus(); }
+    else if (command === 'help') setError('Available commands: about, projects, skills, contact, clear.');
+    else if (command) setError(`Unknown command: ${command}. Type help to see available commands.`);
+    setInput('');
+  }
 
-  const handleCommand = (cmd: string) => {
-    const normalizedCmd = cmd.toLowerCase().trim();
-    
-    if (normalizedCmd === 'clear') {
-      setHistory([]);
-      return;
-    }
-
-    // If command is recognized, display its component;
-    // otherwise, "Command not found".
-    const output =
-      commands[normalizedCmd as keyof typeof commands] || (
-        <p className="text-red-400">
-          Command not found. Type 'help' for available commands.
-        </p>
-      );
-
-    // Always append to history
-    setHistory((prev) => [...prev, {
-      command: cmd,
-      output,
-      timestamp: getTimestamp(),
-    }]);
-  };
-
-  const CommandButton = ({
-    command,
-    icon: Icon,
-    description,
-  }: {
-    command: string;
-    icon: any;
-    description: string;
-  }) => {
-    const handleClick = () => {
-      // Get current scroll position
-      const scrollPosition = window.scrollY;
-      
-      handleCommand(command);
-      
-      // Add help menu after command
-      setTimeout(() => {
-        handleCommand('help');
-        // After both command and help are added, scroll to the new command
-        setTimeout(() => {
-          const elements = document.querySelectorAll(`[data-command="${command}"]`);
-          const lastElement = elements[elements.length - 1];
-          if (lastElement) {
-            const rect = lastElement.getBoundingClientRect();
-            const absoluteTop = rect.top + window.scrollY;
-            window.scrollTo({
-              top: absoluteTop,
-              behavior: 'smooth'
-            });
-          }
-        }, 100);
-      }, 100);
-    };
-
-    return (
-      <button
-        onClick={handleClick}
-        className="bg-gray-800/50 p-4 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow w-full text-left"
-      >
-        <div className="flex items-center space-x-2 mb-2">
-          <Icon className="h-5 w-5 text-emerald-400" />
-          <p className="text-emerald-400 font-bold">{command}</p>
+  return <div className="min-h-screen bg-gray-900 text-gray-100 p-4 md:p-8 font-mono">
+    <div className="max-w-4xl mx-auto">
+      <header className="py-6 md:py-8">
+        <p className="text-sm text-emerald-400 mb-3">Calgary, Alberta</p>
+        <h1 className="text-3xl font-bold">Arjit Chitkara</h1>
+        <p className="text-gray-300 mt-3 leading-relaxed">Software development, infrastructure, and monitoring.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-3 mt-5 text-sm">
+          <Link href="mailto:arjitchitkarawork@gmail.com"><Mail size={16} /> Email</Link>
+          <Link href="https://github.com/arjitchitkara"><Github size={16} /> GitHub</Link>
+          <Link href="https://www.linkedin.com/in/arjitchitkara"><Linkedin size={16} /> LinkedIn</Link>
         </div>
-        <p className="text-gray-400 text-sm">{description}</p>
-      </button>
-    );
-  };
-
-  // Replace these placeholders with real info/links if needed.
-  const commands = {
-    help: (
-      <div className="mt-4 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CommandButton command="about" icon={Code} description="Learn more about me" />
-          <CommandButton command="projects" icon={Cpu} description="View my projects" />
-          <CommandButton command="skills" icon={Database} description="See my technical skills" />
-          <CommandButton command="contact" icon={Mail} description="Get my contact info" />
+      </header>
+      <main className="bg-gray-800/70 rounded-lg border border-gray-700 overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-700 flex items-center gap-2 text-sm text-gray-400"><Terminal size={16} aria-hidden="true" /> portfolio.sh</div>
+        <nav aria-label="Portfolio sections" className="flex flex-wrap gap-2 p-4 border-b border-gray-700">
+          {views.map(item => { const Icon = icons[item]; return <button key={item} type="button" aria-current={view === item ? 'page' : undefined} onClick={() => navigate(item)} className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors ${view === item ? 'border-emerald-400 text-emerald-300 bg-emerald-400/10' : 'border-gray-600 text-gray-300 hover:border-emerald-400'}`}><Icon size={16} />{item.charAt(0).toUpperCase() + item.slice(1)}</button>; })}
+        </nav>
+        <div className="p-4 sm:p-6 min-h-[400px]">
+          {view === 'about' && <About />}
+          {view === 'projects' && <section aria-labelledby="projects-title">
+            <h2 id="projects-title" className="text-xl font-semibold text-emerald-400 mb-5">Projects</h2>
+            <div className="space-y-5">{projects.map(project => <article key={project.name} className="border border-gray-700 rounded-lg p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-lg font-semibold">{project.name}</h3><span className="text-xs text-emerald-300 border border-gray-600 rounded px-2 py-1">{project.status}</span></div>
+              <p className="text-gray-300 text-sm mt-3 leading-relaxed">{project.description}</p>
+              <p className="text-gray-400 text-sm mt-3 leading-relaxed">{project.details}</p>
+              <ul aria-label="Technologies" className="flex flex-wrap gap-2 mt-4">{project.stack.map(skill => <li key={skill} className="text-xs text-gray-300 bg-gray-700/50 rounded px-2 py-1">{skill}</li>)}</ul>
+              <div className="flex flex-wrap gap-5 mt-4 text-sm">{project.live && <Link href={project.live}><ExternalLink size={16} /> Live demo</Link>}{project.source && <Link href={project.source}><Github size={16} /> Source code</Link>}</div>
+              {project.video && <ExchangeVideo />}
+            </article>)}</div>
+          </section>}
+          {view === 'skills' && <section aria-labelledby="skills-title"><h2 id="skills-title" className="text-xl font-semibold text-emerald-400 mb-5">Technical skills</h2><div className="space-y-6">{Object.entries(skillGroups).map(([title, skills]) => <div key={title}><h3 className="font-semibold mb-3">{title}</h3><ul className="flex flex-wrap gap-2">{skills.map(skill => <li key={skill} className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600">{skill}</li>)}</ul></div>)}</div></section>}
+          {view === 'contact' && <section aria-labelledby="contact-title"><h2 id="contact-title" className="text-xl font-semibold text-emerald-400 mb-4">Contact</h2><p className="text-gray-300 leading-relaxed mb-6">Open to opportunities in cloud, DevOps, infrastructure, and technical operations.</p><div className="flex flex-col items-start gap-5 text-sm break-all"><Link href="mailto:arjitchitkarawork@gmail.com"><Mail size={18} /> arjitchitkarawork@gmail.com</Link><Link href="https://www.linkedin.com/in/arjitchitkara"><Linkedin size={18} /> linkedin.com/in/arjitchitkara</Link><Link href="https://github.com/arjitchitkara"><Github size={18} /> github.com/arjitchitkara</Link></div></section>}
         </div>
-      </div>
-    ),
-    about: (
-      <div className="mt-4 space-y-4">
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow">
-          <div className="flex items-center space-x-4 mb-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-400/20 flex items-center justify-center">
-              <Code className="h-8 w-8 text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-emerald-400 mb-2">Hello World! 👋</p>
-              <p className="text-gray-300 leading-relaxed">
-                I'm a Computer Science student passionate about software development,
-                algorithms, and building innovative solutions. I love exploring new
-                technologies and solving complex problems.
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow">
-          <div className="space-y-4">
-            <div className="flex items-center space-x-3">
-              <GraduationCap className="h-6 w-6 text-emerald-400" />
-              <h2 className="text-emerald-400 font-bold text-lg">Education</h2>
-            </div>
-            <div className="ml-9 space-y-2">
-              <p className="text-gray-200">University of Calgary</p>
-              <p className="text-gray-200">Bachelor of Science in Computer Science — GPA: 3.8/4</p>
-              <ul className="list-disc text-gray-300 ml-5 space-y-1">
-                <li>Dean's List: 2022-2023, 2023-2024</li>
-                <li>Computer Science Alumni Chapter Undergraduate Scholarship (2024)</li>
-                <li>UCalgary Chinese Students & Scholars Association (UCCSSA) Award (2023, 2024)</li>
-                <li>University of Calgary International Entrance Award (2022)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow">
-          <div className="flex items-center space-x-3">
-            <MonitorDot className="h-6 w-6 text-emerald-400" />
-            <h2 className="text-emerald-400 font-bold text-lg">Experience</h2>
-          </div>
-          <div className="ml-9 mt-4 space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-gray-200 font-bold">Web Developer Intern</h3>
-                <span className="text-gray-400 text-sm">April 2024 - July 2024</span>
-              </div>
-              <p className="text-gray-300 mb-2">Indian Institute of Technology</p>
-              <div className="space-y-2">
-                <ul className="list-disc text-gray-300 ml-5 space-y-2">
-                  <li>
-                    <span className="text-emerald-400 font-medium">Situation:</span> Led the development of a React.js Weather Dashboard for real-time environmental monitoring.
-                    <span className="text-emerald-400 font-medium"> Task:</span> Create an intuitive interface for displaying complex sensor data.
-                    <span className="text-emerald-400 font-medium"> Action:</span> Implemented responsive UI components and real-time data visualization.
-                    <span className="text-emerald-400 font-medium"> Result:</span> Achieved 100% improvement in data visibility for end-users.
-                  </li>
-                  <li>
-                    <span className="text-emerald-400 font-medium">Challenge:</span> High server load during peak usage.
-                    <span className="text-emerald-400 font-medium"> Solution:</span> Implemented Tanstack React Query for optimized data caching and state management, resulting in 30% reduced server load and improved performance.
-                  </li>
-                  <li>
-                    <span className="text-emerald-400 font-medium">Technical Achievement:</span> Engineered efficient API integration using Axios, implementing strategic error handling and data transformation, leading to 20% faster data retrieval speeds.
-                  </li>
-                  <li>
-                    <span className="text-emerald-400 font-medium">Impact:</span> Developed the "Comfort Zone Monitor" feature with intuitive UI/UX design principles, driving a 25% increase in user engagement and positive feedback.
-                  </li>
-                </ul>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  <span className="px-3 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-sm">React.js</span>
-                  <span className="px-3 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-sm">Tanstack Query</span>
-                  <span className="px-3 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-sm">Axios</span>
-                  <span className="px-3 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-sm">API Integration</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow">
-          <div className="flex items-center space-x-3 mb-6">
-            <div className="w-8 h-8 rounded bg-emerald-400/20 flex items-center justify-center">
-              <Code className="h-4 w-4 text-emerald-400" />
-            </div>
-            <p className="text-emerald-400 font-bold text-lg">Technical Skills</p>
-          </div>
-          <div className="space-y-6">
-            <div className="space-y-4">
-              <div className="group">
-                <div className="flex items-center mb-2">
-                  <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                  <p className="text-emerald-300 font-medium">Languages</p>
-                </div>
-                <div className="flex flex-wrap gap-2 ml-4">
-                  {["Java", "Python", "JavaScript", "TypeScript", "C/C++"].map((skill) => (
-                    <span
-                      key={skill}
-                      className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="group">
-                <div className="flex items-center mb-2">
-                  <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                  <p className="text-emerald-300 font-medium">Frameworks & Libraries</p>
-                </div>
-                <div className="flex flex-wrap gap-2 ml-4">
-                  {["React", "Node.js", "Express", "Next.js", "FastAPI"].map((skill) => (
-                    <span
-                      key={skill}
-                      className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="group">
-                <div className="flex items-center mb-2">
-                  <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                  <p className="text-emerald-300 font-medium">DevOps & Cloud</p>
-                </div>
-                <div className="flex flex-wrap gap-2 ml-4">
-                  {["Docker", "Kubernetes", "AWS", "GCP", "Cloudflare", "Redis", "Kafka"].map((skill) => (
-                    <span
-                      key={skill}
-                      className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    ),
-    projects: (
-      <div className="mt-4 space-y-4">
-        {/* Crypto Exchange Project - keeping the live demo */}
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors">
-          <div className="flex flex-col space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center">
-                <Cpu className="h-5 w-5 text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-emerald-400">Cryptocurrency Exchange Platform</h3>
-            </div>
-            
-            <p className="text-gray-300">
-              A real-time cryptocurrency trading platform inspired by Binance, featuring live market data visualization and WebSocket integration.
-            </p>
-
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Situation:</span> Identified need for a user-friendly cryptocurrency trading interface with real-time data
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Task:</span> Develop a comprehensive trading platform with order book visualization and market data
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Action:</span> Built WebSocket integration for real-time updates, implemented dynamic routing, created proxy service
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Result:</span> Achieved 100% uptime, real-time market data visualization, optimized API performance
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Next.js 14</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">TypeScript</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">WebSocket</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Node.js</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">TailwindCSS</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Express</span>
-            </div>
-
-            <div className="flex space-x-4 mt-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open('https://exchange-ten-flame.vercel.app/', '_blank');
-                }}
-                className="flex items-center space-x-2 px-4 py-2 bg-emerald-400/20 text-emerald-400 rounded-lg hover:bg-emerald-400/30 hover:scale-105 transition-all duration-200"
-              >
-                <ExternalLink className="h-4 w-4" />
-                <span>Live Demo</span>
-              </button>
-
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open('https://github.com/arjitchitkara/Exchange', '_blank');
-                }}
-                className="flex items-center space-x-2 px-4 py-2 bg-emerald-400/20 text-emerald-400 rounded-lg hover:bg-emerald-400/30 hover:scale-105 transition-all duration-200"
-              >
-                <Github className="h-4 w-4" />
-                <span>Source Code</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Wallet App Project */}
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors">
-          <div className="flex flex-col space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center">
-                <Cpu className="h-5 w-5 text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-emerald-400">Secure Wallet Platform</h3>
-            </div>
-            
-            <p className="text-gray-300">
-              A modern financial platform enabling secure transactions and real-time balance tracking with zero downtime.
-            </p>
-
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Situation:</span> Identified need for secure, real-time financial transactions
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Task:</span> Build robust transaction processing system with PostgreSQL and Prisma
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Action:</span> Implemented real-time updates, optimized deployment with Turborepo
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Result:</span> 30% user engagement increase, 2,000+ monthly P2P transfers, 25% faster builds
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">TypeScript</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Next.js</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">PostgreSQL</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Prisma</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Turborepo</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">TailwindCSS</span>
-            </div>
-
-            <div className="flex space-x-4 mt-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open('https://github.com/arjitchitkara/wallet.git', '_blank');
-                }}
-                className="flex items-center space-x-2 px-4 py-2 bg-emerald-400/20 text-emerald-400 rounded-lg hover:bg-emerald-400/30 hover:scale-105 transition-all duration-200"
-              >
-                <Github className="h-4 w-4" />
-                <span>Source Code</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Zapier Web App Project */}
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors">
-          <div className="flex flex-col space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center">
-                <Cpu className="h-5 w-5 text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-emerald-400">Automation Platform (Zapier Clone)</h3>
-            </div>
-            
-            <p className="text-gray-300">
-              A microservices-based automation platform enabling workflow creation across applications with blockchain integration.
-            </p>
-
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Situation:</span> Identified need for scalable task automation across distributed systems
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Task:</span> Build a robust platform handling 20+ tasks/minute with blockchain integration
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Action:</span> Implemented Redis queuing, Kafka messaging, Solana integration, and worker threads
-                </p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
-                <p className="text-gray-300 text-sm">
-                  <span className="text-emerald-400/80">Result:</span> 20% lower latency, 35% faster processing, 30% improved reliability
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Next.js</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">TypeScript</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Redis</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Kafka</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Solana</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Prisma</span>
-              <span className="px-2 py-1 bg-emerald-400/20 text-emerald-400 rounded-full text-xs">Node.js</span>
-            </div>
-
-            <div className="flex space-x-4 mt-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open('https://github.com/arjitchitkara/Zapier.git', '_blank');
-                }}
-                className="flex items-center space-x-2 px-4 py-2 bg-emerald-400/20 text-emerald-400 rounded-lg hover:bg-emerald-400/30 hover:scale-105 transition-all duration-200"
-              >
-                <Github className="h-4 w-4" />
-                <span>Source Code</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    ),
-    skills: (
-      <div className="mt-4 space-y-4">
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors glow">
-          <div className="flex items-center space-x-3 mb-6">
-            <div className="w-8 h-8 rounded bg-emerald-400/20 flex items-center justify-center">
-              <Database className="h-4 w-4 text-emerald-400" />
-            </div>
-            <p className="text-emerald-400 font-bold text-lg">Skills & Expertise</p>
-          </div>
-
-          <div className="space-y-6">
-            <div className="group">
-              <div className="flex items-center mb-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                <p className="text-emerald-300 font-medium">Programming Languages</p>
-              </div>
-              <div className="flex flex-wrap gap-2 ml-4">
-                {["Java", "Python", "JavaScript", "TypeScript", "C/C++"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="group">
-              <div className="flex items-center mb-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                <p className="text-emerald-300 font-medium">Web Technologies</p>
-              </div>
-              <div className="flex flex-wrap gap-2 ml-4">
-                {["React", "Next.js", "Node.js", "Express", "TailwindCSS", "REST APIs"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="group">
-              <div className="flex items-center mb-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                <p className="text-emerald-300 font-medium">Cloud & DevOps</p>
-              </div>
-              <div className="flex flex-wrap gap-2 ml-4">
-                {["AWS", "Docker", "Kubernetes", "CI/CD", "GCP", "Cloudflare"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="group">
-              <div className="flex items-center mb-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                <p className="text-emerald-300 font-medium">Databases</p>
-              </div>
-              <div className="flex flex-wrap gap-2 ml-4">
-                {["PostgreSQL", "MongoDB", "MySQL", "Redis", "Prisma"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="group">
-              <div className="flex items-center mb-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2"></div>
-                <p className="text-emerald-300 font-medium">Tools & Others</p>
-              </div>
-              <div className="flex flex-wrap gap-2 ml-4">
-                {["Git", "VS Code", "Postman", "Figma", "Jenkins", "Jira"].map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 bg-gray-700/50 text-gray-300 text-sm rounded border border-gray-600 hover:border-emerald-400/50 transition-colors"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    ),
-    contact: (
-      <div className="mt-4 space-y-4">
-        <div className="bg-gray-800/50 p-6 rounded-lg border border-gray-700 hover:border-emerald-400/50 transition-colors">
-          <div className="flex items-center space-x-3 mb-6">
-            <div className="w-8 h-8 rounded bg-emerald-400/20 flex items-center justify-center">
-              <Mail className="h-4 w-4 text-emerald-400" />
-            </div>
-            <p className="text-emerald-400 font-bold text-lg">Contact Information</p>
-          </div>
-
-          <div className="space-y-4">
-            {/* Email */}
-            <button
-              onClick={() => window.open('mailto:arjitchitkarawork@gmail.com')}
-              className="w-full group p-3 rounded-lg bg-gray-700/50 hover:bg-gray-700/70 transition-colors"
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center group-hover:bg-emerald-400/30 transition-colors shrink-0">
-                  <Mail className="h-5 w-5 text-emerald-400" />
-                </div>
-                <span className="font-mono text-sm break-all">arjitchitkarawork@gmail.com</span>
-              </div>
-            </button>
-
-            {/* LinkedIn */}
-            <button
-              onClick={() => window.open('https://www.linkedin.com/in/arjitchitkara', '_blank')}
-              className="w-full group p-3 rounded-lg bg-gray-700/50 hover:bg-gray-700/70 transition-colors"
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center group-hover:bg-emerald-400/30 transition-colors shrink-0">
-                  <Linkedin className="h-5 w-5 text-emerald-400" />
-                </div>
-                <span className="font-mono text-sm break-all">linkedin.com/in/arjitchitkara</span>
-              </div>
-            </button>
-
-            {/* GitHub */}
-            <button
-              onClick={() => window.open('https://github.com/arjitchitkara', '_blank')}
-              className="w-full group p-3 rounded-lg bg-gray-700/50 hover:bg-gray-700/70 transition-colors"
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-400/20 flex items-center justify-center group-hover:bg-emerald-400/30 transition-colors shrink-0">
-                  <Github className="h-5 w-5 text-emerald-400" />
-                </div>
-                <span className="font-mono text-sm break-all">github.com/arjitchitkara</span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-    ),
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedCommand = input.trim();
-    if (trimmedCommand) {
-      handleCommand(trimmedCommand);
-      setInput('');
-    }
-  };
-
-  const handleTerminalClick = (e: React.MouseEvent | React.TouchEvent) => {
-    const target = e.target as HTMLElement;
-    // Only focus input if clicking/touching the command prompt area
-    if (target.closest('.command-prompt')) {
-      e.preventDefault(); // Prevent zoom on double-tap
-      inputRef.current?.focus();
-    }
-  };
-
-  // Run "help" on every load
-  useEffect(() => {
-    if (!initialRenderRef.current) {
-      handleCommand('help');
-      initialRenderRef.current = true;
-    }
-  }, []);
-
-  // Animate the ASCII art
-  useEffect(() => {
-    const totalChars = asciiArtLines.reduce((acc, line) => acc + line.length, 0);
-    let currentChar = 0;
-
-    const interval = setInterval(() => {
-      if (currentChar < totalChars) {
-        setVisibleChars((prev) => prev + 5);
-        currentChar += 5;
-      } else {
-        clearInterval(interval);
-      }
-    }, 10);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const getPartialArt = () => {
-    let remainingChars = visibleChars;
-    const lines = asciiArtLines.map((line) => {
-      if (remainingChars <= 0) return '';
-      const visiblePart = line.slice(0, remainingChars);
-      remainingChars -= line.length;
-      return visiblePart;
-    });
-    return lines.join('\n');
-  };
-
-  // Add a refresh function
-  const refreshPage = () => {
-    window.location.reload();
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-900 text-gray-100 p-4 md:p-8 font-mono">
-      <div className="matrix-bg" />
-      <div className="max-w-4xl mx-auto">
-        {/* Terminal Image */}
-        <div className="mb-8 flex justify-center">
-          <div className="relative w-24 h-24 md:w-32 md:h-32">
-            <div className="absolute inset-0 bg-emerald-400/20 rounded-lg flex items-center justify-center animate-pulse">
-              <MonitorDot className="w-12 h-12 md:w-16 md:h-16 text-emerald-400" />
-            </div>
-            <div className="absolute inset-0 bg-emerald-400/10 rounded-lg transform rotate-45 animate-pulse delay-100" />
-          </div>
-        </div>
-
-        <div className="terminal-window bg-gray-800/70 rounded-lg shadow-2xl backdrop-blur-sm border border-gray-700">
-          {/* Terminal Header */}
-          <div className="bg-gray-800/90 p-4 rounded-t-lg border-b border-gray-700 flex items-center">
-            <div className="window-controls">
-              {/* Close button, triggers refresh */}
-              <div
-                className="window-control close cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={(e) => {
-                  e.stopPropagation(); // keep from interfering with child clicks
-                  refreshPage();
-                }}
-              />
-              <div className="window-control minimize" />
-              <div className="window-control maximize" />
-            </div>
-            <div className="flex-1 text-center text-sm text-gray-400 flex items-center justify-center">
-              <Terminal className="inline-block mr-2 h-4 w-4" />
-              <span className="typing-effect">portfolio.sh</span>
-            </div>
-            <div className="w-20"></div>
-          </div>
-
-          {/* Terminal Body */}
-          <div 
-            className="p-6 space-y-6 min-h-[600px]" 
-            onClick={handleTerminalClick}
-            onTouchStart={handleTerminalClick}
-          >
-            <pre className="text-emerald-400 text-sm leading-tight">
-              {`${getPartialArt()}
-
-[SYSTEM] Connection established...
-[SYSTEM] Terminal access granted...
-[SYSTEM] Type 'help' to begin_`}
-            </pre>
-
-            <div className="flex items-center space-x-3 text-emerald-400">
-              <Command className="h-6 w-6" />
-              <p className="font-bold text-lg typing-effect">
-                Welcome to my portfolio! Type 'help' for available commands.
-              </p>
-            </div>
-
-            {history.slice(-10).map((entry, i) => (
-              <CommandOutput key={i} entry={entry} currentPath={currentPath} />
-            ))}
-
-            {/* Input line */}
-            <form onSubmit={handleSubmit} className="flex items-center text-sm command-prompt">
-              {isLoading && <span className="animate-pulse mr-2">⚡</span>}
-              <span className="text-gray-500">[{getTimestamp()}]</span>
-              <span className="text-emerald-400 ml-2">@portfolio</span>
-              <span className="text-gray-500">:</span>
-              <span className="text-blue-400">{currentPath}</span>
-              <ChevronRight className="h-4 w-4 text-emerald-400 mx-1" />
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                className="flex-1 bg-transparent text-gray-300 outline-none"
-                ref={inputRef}
-              />
-            </form>
-          </div>
-        </div>
-      </div>
+        <form onSubmit={runCommand} className="border-t border-gray-700 p-4 sm:px-6">
+          <label htmlFor="terminal-command" className="sr-only">Portfolio command</label>
+          <div className="flex items-center gap-2 text-sm"><span className="text-emerald-400 shrink-0">@portfolio</span><ChevronRight size={16} className="text-emerald-400 shrink-0" /><input id="terminal-command" ref={inputRef} value={input} onChange={event => setInput(event.target.value)} autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent text-gray-200 outline-none focus:ring-1 focus:ring-emerald-400 rounded px-2 py-1" /><button type="submit" className="px-3 py-2 border border-gray-600 rounded-md hover:border-emerald-400">Run</button></div>
+          {error && <p role="status" className="text-sm text-gray-300 mt-3 break-words">{error}</p>}
+        </form>
+      </main>
+      <footer className="py-6 text-xs text-gray-500">Arjit Chitkara</footer>
     </div>
-  );
+  </div>;
 }
 
 export default App;
